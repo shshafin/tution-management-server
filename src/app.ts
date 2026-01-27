@@ -4,7 +4,6 @@ import cookieParser from 'cookie-parser';
 import globalErrorHandler from './app/middlewares/globalErrorHandler';
 import notFound from './app/middlewares/notFound';
 import router from './app/routes';
-import config from './app/config';
 
 const app: Application = express();
 
@@ -13,14 +12,13 @@ app.use(express.json());
 app.use(cookieParser());
 express.static('uploads');
 
-// ২. CORS Configuration
+// ২. CORS Configuration (Open to all)
 app.use(
   cors({
-    origin: [
-      config.frontend_url as string,
-      'https://tutor-management-client.vercel.app',
-    ],
+    origin: true,
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   }),
 );
 
