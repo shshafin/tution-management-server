@@ -33,7 +33,12 @@ export interface IUser extends Document {
   credits: number;
 
   // Step 1-5 Info
-  location: string;
+  location: {
+    shortArea: string;
+    mapAddress: string;
+    type: 'Point';
+    coordinates: [number, number];
+  };
   gender: 'male' | 'female';
   tutorType: ('online' | 'offline')[];
   teachingMediums: (typeof TeachingMediums)[number][];

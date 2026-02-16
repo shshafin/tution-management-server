@@ -23,13 +23,17 @@ const createJobPost = catchAsync(async (req: Request, res: Response) => {
 /**
  * ২. টিউটরদের জন্য কাস্টমাইজড জব ফিড
  */
-// jobPost.controller.ts
 const getTutorJobFeed = catchAsync(async (req: Request, res: Response) => {
+  const user = req.user; // Auth middleware থেকে আসা ডেটা
+
   const queryData = {
     ...req.query,
-    // 🟢 নিশ্চিত কর ডাটাগুলো ঠিকমতো পাস হচ্ছে
-    tutorGender: req.user?.gender || req.query.tutorGender,
-    tutorDiscipline: req.user?.discipline || req.query.tutorDiscipline,
+    tutorGender: user?.gender || req.query.tutorGender,
+    tutorDiscipline:
+      user?.bachelorInfo?.discipline || req.query.tutorDiscipline,
+    // ফোনের হার্ডওয়্যার জিপিএস বা প্রোফাইল থেকে ল্যাট-লং নেওয়া
+    latitude: req.query.latitude || user?.location?.coordinates?.[1],
+    longitude: req.query.longitude || user?.location?.coordinates?.[0],
   };
 
   const result = await JobPostService.getTutorJobFeedFromDB(queryData);
@@ -37,7 +41,10 @@ const getTutorJobFeed = catchAsync(async (req: Request, res: Response) => {
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
-    message: 'জব ফিড সফলভাবে লোড হয়েছে।',
+    message:
+      result.length > 0
+        ? 'আপনার জন্য সেরা টিউটরিং জবগুলো পাওয়া গেছে।'
+        : 'এই মুহূর্তে কোনো জব এভেইলঅ্যাবল নেই।',
     data: result,
   });
 });
@@ -47,9 +54,7 @@ const getTutorJobFeed = catchAsync(async (req: Request, res: Response) => {
  */
 const getSingleJobPost = catchAsync(async (req: Request, res: Response) => {
   const { id } = req.params;
-
-  // টোকেন থেকে আইডি এবং রোল নেওয়া (টোকেন না থাকলে undefined থাকবে, যা পাবলিক এক্সেস হিসেবে গণ্য হবে)
-  const userId = req.user?.userId || req.user?.id;
+  const userId = req.user?.id || req.user?.userId;
   const userRole = req.user?.role;
 
   const result = await JobPostService.getSingleJobPostFromDB(
@@ -61,7 +66,7 @@ const getSingleJobPost = catchAsync(async (req: Request, res: Response) => {
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
-    message: 'জব ডিটেইলস সফলভাবে পাওয়া গেছে।',
+    message: 'জব ডিটেইলস সফলভাবে লোড হয়েছে।',
     data: result,
   });
 });

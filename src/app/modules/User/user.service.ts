@@ -88,7 +88,10 @@ const updateUserIntoDB = async (id: string, payload: Partial<IUser>) => {
     name: result.name,
     image: result.image,
     role: result.role,
+    location: result.location,
     credits: result.credits,
+    gender: result.gender,
+    discipline: result.bachelorInfo?.discipline,
   };
 
   const accessToken = jwt.sign(jwtPayload, config.jwt_access_secret as string, {

@@ -68,26 +68,29 @@ const createJobPostIntoDB = async (payload: IJobPost) => {
 };
 
 /**
- * ২. টিউটরদের জন্য ডাইনামিক জব ফিড (Smart Filtering)
+ * ২. টিউটরদের জন্য ডাইনামিক জব ফিড (Privacy Protected)
  */
 const getTutorJobFeedFromDB = async (query: Record<string, any>) => {
   let searchTerm = '';
   if (query?.searchTerm) searchTerm = query.searchTerm as string;
 
-  const searchableFields = ['location', 'classLevel'];
-
+  // ১. বেসিক ফিল্টার (পাবলিশড এবং যেগুলোতে ৫টির কম আবেদন পড়েছে)
   const filterQuery: any = {
     status: 'published',
     isOtpVerified: true,
     totalApplications: { $lt: 5 },
   };
 
+  // ২. ডাইনামিক ফিল্টারিং (Gender, Type, Category, Class)
   if (query.tutorGender) {
-    filterQuery.tutorGenderPreference = {
-      $in: [query.tutorGender, 'any'],
-    };
+    // টিউটরের জেন্ডার যদি Male হয়, তবে সে 'male' এবং 'any' দুই ধরণের জবই দেখবে
+    filterQuery.tutorGenderPreference = { $in: [query.tutorGender, 'any'] };
   }
+  if (query.tutoringType) filterQuery.tutoringType = query.tutoringType;
+  if (query.studyCategory) filterQuery.studyCategory = query.studyCategory;
+  if (query.classLevel) filterQuery.classLevel = query.classLevel;
 
+  // ৩. সাবজেক্ট ব্যাকগ্রাউন্ড ফিল্টার (যদি টিউটরের ডিসিপ্লিন রিকোয়ারমেন্ট থাকে)
   if (query.tutorDiscipline) {
     filterQuery.$and = filterQuery.$and || [];
     filterQuery.$and.push({
@@ -102,69 +105,86 @@ const getTutorJobFeedFromDB = async (query: Record<string, any>) => {
     });
   }
 
-  if (query.tutoringType) filterQuery.tutoringType = query.tutoringType;
-  if (query.studyCategory) filterQuery.studyCategory = query.studyCategory;
-  if (query.classLevel) filterQuery.classLevel = query.classLevel;
+  // ৪. 🚀 Geo-Spatial Radius Search (Fix)
+  // যদি ইউজার 'offline' টিউশনি খুঁজে এবং সার্চ টার্ম না থাকে, তবেই রেডিয়াস কাজ করবে
+  const shouldApplyRadius =
+    (query.tutoringType === 'offline' || !query.tutoringType) &&
+    query.latitude &&
+    query.longitude;
 
+  if (shouldApplyRadius && !searchTerm) {
+    const config = await AdminConfig.findOne();
+    const radiusInMeters = (config?.jobSearchRadius || 5) * 1000;
+
+    filterQuery.location = {
+      $near: {
+        $geometry: {
+          type: 'Point',
+          coordinates: [Number(query.longitude), Number(query.latitude)],
+        },
+        $maxDistance: radiusInMeters,
+      },
+    };
+  }
+
+  // ৫. স্মার্ট টেক্সট সার্চ (Area, Class, Subjects)
   let searchCondition = {};
   if (searchTerm) {
     searchCondition = {
       $or: [
-        ...searchableFields.map((field) => ({
-          [field]: { $regex: searchTerm, $options: 'i' },
-        })),
+        { 'location.shortArea': { $regex: searchTerm, $options: 'i' } },
+        { 'location.mapAddress': { $regex: searchTerm, $options: 'i' } },
+        { classLevel: { $regex: searchTerm, $options: 'i' } },
         { subjects: { $in: [new RegExp(searchTerm, 'i')] } },
       ],
     };
   }
 
-  const excludeFields = [
-    'searchTerm',
-    'sort',
-    'limit',
-    'page',
-    'fields',
-    'tutorGender',
-    'tutorDiscipline',
-    'tutoringType',
-    'studyCategory',
-    'classLevel',
-  ];
+  // ৬. কুয়েরি এক্সিকিউশন
+  const finalQuery = { ...filterQuery, ...searchCondition };
 
-  const finalQuery = { ...query };
-  excludeFields.forEach((el) => delete finalQuery[el]);
+  let jobQuery = JobPost.find(finalQuery).select(
+    '-guardianPhone -location.detailedAddress',
+  );
 
-  const resultQuery = JobPost.find({
-    ...filterQuery,
-    ...searchCondition,
-    ...finalQuery,
-  })
-    .select('-guardianPhone')
-    .sort(query.sort ? (query.sort as string) : '-createdAt');
+  // 📍 ফিক্স: যদি লোকেশন সার্চ (Radius) থাকে, তবে .sort() করা যাবে না
+  const isRadiusSearch = !!filterQuery.location;
 
-  return await resultQuery;
+  if (!isRadiusSearch) {
+    jobQuery = jobQuery.sort('-createdAt');
+  }
+
+  const result = await jobQuery.lean();
+  return result;
 };
 
 /**
- * ৩. সিঙ্গেল জব ডিটেইলস
+ * ৩. সিঙ্গেল জব ডিটেইলস (Privacy & Application Logic)
  */
 const getSingleJobPostFromDB = async (
   id: string,
   userId?: string,
   role?: string,
 ) => {
-  // ১. সবার জন্য জবের মেইন ডাটা কুয়েরি (ফোন নাম্বার বাদে)
-  const query = JobPost.findById(id).select('-guardianPhone');
+  // ১. শুরুতে ফোন ও ডিটেইল অ্যাড্রেস বাদে ডেটা নেওয়া
+  const job = await JobPost.findById(id)
+    .select('-guardianPhone -location.detailedAddress')
+    .lean();
 
-  const job = await query;
   if (!job) {
-    throw new AppError(httpStatus.NOT_FOUND, 'Job post not found', '');
+    // ৩টা আর্গুমেন্ট: statusCode, errorMessage, stack/extraMessage
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      'Job post not found',
+      'ID matches no record',
+    );
   }
 
   let isApplied = false;
-  let guardianPhone = undefined;
+  let revealedPhone = undefined;
+  let revealedDetail = undefined;
 
-  // ২. যদি ইউজার টিউটর হয়, তবে চেক করো সে অ্যাপ্লাই করেছে কি না
+  // ২. যদি টিউটর লগইন থাকে, চেক করো সে অ্যাপ্লাই করেছে কি না
   if (role === 'tutor' && userId) {
     const application = await TutorApplication.findOne({
       tutor: userId,
@@ -173,19 +193,27 @@ const getSingleJobPostFromDB = async (
 
     if (application) {
       isApplied = true;
-      // যদি অ্যাপ্লাই করা থাকে, তবেই ডাটাবেজ থেকে ফোন নাম্বারটি আলাদা করে নিয়ে আসো
-      const fullData = await JobPost.findById(id).select('guardianPhone');
-      guardianPhone = fullData?.guardianPhone;
+      // অ্যাপ্লাই করলে ডাটাবেজ থেকে আসল ফোন আর ডিটেইল অ্যাড্রেস নিয়ে আসো
+      const fullData = await JobPost.findById(id)
+        .select('guardianPhone location.detailedAddress')
+        .lean();
+
+      revealedPhone = fullData?.guardianPhone;
+      revealedDetail = fullData?.location?.detailedAddress;
     }
   }
 
-  // ৩. রেজাল্ট অবজেক্ট তৈরি
-  const result = job.toObject();
-
+  // ৩. রেজাল্ট মার্জ করা (তোর ইন্টারফেস অনুযায়ী)
   return {
-    ...result,
+    ...job,
     isApplied,
-    guardianPhone: isApplied ? guardianPhone : undefined, // অ্যাপ্লাই করলে ফোন আসবে, নাহলে আসবে না
+    guardianPhone: isApplied ? revealedPhone : 'Apply to see contact',
+    location: {
+      ...job.location,
+      detailedAddress: isApplied
+        ? revealedDetail
+        : 'Detailed address is hidden',
+    },
   };
 };
 

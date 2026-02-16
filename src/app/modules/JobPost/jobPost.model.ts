@@ -5,16 +5,31 @@ const jobPostSchema = new Schema<IJobPost>(
   {
     guardianId: {
       type: Schema.Types.ObjectId,
-      ref: 'User', // যদি গার্ডিয়ান অ্যাকাউন্ট থাকে, নাহলে অপশনাল রাখতে পারিস
+      ref: 'User',
     },
-    // 🟢 'home' এর বদলে 'offline' (Tutor Sync)
+
     tutoringType: {
       type: String,
       enum: ['offline', 'online'],
       required: true,
     },
     guardianPhone: { type: String, required: true },
-    location: { type: String, required: true },
+    guardianName: { type: String, required: true },
+    location: {
+      shortArea: { type: String, required: true },
+      mapAddress: { type: String, required: true },
+      detailedAddress: { type: String, required: true },
+
+      type: {
+        type: String,
+        enum: ['Point'],
+        default: 'Point',
+      },
+      coordinates: {
+        type: [Number],
+        required: true,
+      },
+    },
     studentGender: { type: String, enum: ['male', 'female'], required: true },
     tutorGenderPreference: {
       type: String,
@@ -83,7 +98,8 @@ const jobPostSchema = new Schema<IJobPost>(
   },
 );
 
-// 🔍 Optimization: ফিল্টারিং ফাস্ট করার জন্য ইনডেক্সিং
+jobPostSchema.index({ location: '2dsphere' });
+
 jobPostSchema.index({
   status: 1,
   isOtpVerified: 1,

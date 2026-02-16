@@ -50,7 +50,20 @@ const UserSchema = new Schema<IUser, UserModel>(
     },
     credits: { type: Number, default: 0 },
 
-    location: { type: String, required: true },
+    location: {
+      shortArea: { type: String, required: true },
+      mapAddress: { type: String, required: true },
+
+      type: {
+        type: String,
+        enum: ['Point'],
+        default: 'Point',
+      },
+      coordinates: {
+        type: [Number],
+        required: true, 
+      },
+    },
     gender: { type: String, enum: ['male', 'female'], required: true },
     tutorType: [{ type: String, enum: ['online', 'offline'] }],
     teachingMediums: [{ type: String, enum: TeachingMediums }],
@@ -90,5 +103,7 @@ UserSchema.pre('save', async function (next) {
   this.password = await bcrypt.hash(this.password, 12);
   next();
 });
+
+UserSchema.index({ location: '2dsphere' });
 
 export const User = model<IUser, UserModel>('User', UserSchema);

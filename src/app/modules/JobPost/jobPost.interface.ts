@@ -87,20 +87,25 @@ export interface IJobPost {
   guardianId?: Types.ObjectId;
   tutoringType: 'offline' | 'online';
   guardianPhone: string;
-  location: string;
+  guardianName: string;
+  location: {
+    shortArea: string;
+    mapAddress: string;
+    detailedAddress: string;
+    type: 'Point';
+    coordinates: [number, number];
+  };
   studentGender: 'male' | 'female';
   tutorGenderPreference: 'male' | 'female' | 'any';
   studyCategory: TStudyCategory;
   classLevel: TClassLevel;
-  subjects: TAllSubjects[]; // ✅ সাবজেক্ট টাইপ এখন স্ট্রংলি টাইপড
-
+  subjects: TAllSubjects[];
   specialPreferences: {
     isExperiencedRequired: boolean;
     isPublicVarsityRequired: boolean;
     isSubjectBackgroundRequired: boolean;
     selectedSubjectBackground?: TSubjectBackground[];
   };
-
   minSalary: number;
   maxSalary: number;
   numberOfStudents: number;
