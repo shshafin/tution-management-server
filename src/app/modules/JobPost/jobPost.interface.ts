@@ -58,6 +58,9 @@ export type TSubjectBackground =
 
 // ৪. ক্লাস লেভেল (Synced with Tutor Classes)
 export type TClassLevel =
+  | 'Nursery'
+  | 'KG-1'
+  | 'KG-2'
   | 'Class 1'
   | 'Class 2'
   | 'Class 3'

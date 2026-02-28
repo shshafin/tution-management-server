@@ -55,7 +55,7 @@ const createJobPostValidationSchema = z.object({
       }),
       guardianPhone: z
         .string()
-        .regex(/^01[3-9]\d{8}$/, 'সঠিক মোবাইল নাম্বার দিন'),
+        .regex(/^01[2-9]\d{8}$/, 'সঠিক মোবাইল নাম্বার দিন'),
       guardianName: z.string({ required_error: 'গার্ডিয়ানের নাম দিন' }), // 🟢
       location: z.object({
         shortArea: z.string({ required_error: 'এলাকার নাম দিতে হবে' }).min(1),

@@ -1,11 +1,15 @@
 import nodemailer from 'nodemailer';
 import config from '../config';
 
-export const sendEmail = async (to: string, html: string) => {
+export const sendEmail = async (
+  to: string,
+  html: string,
+  subject: string = 'Tutorliy Notification',
+) => {
   const transporter = nodemailer.createTransport({
     host: 'smtp.gmail.com',
     port: 587,
-    secure: config.node_env === 'production',
+    secure: false, // TLS এর জন্য false
     auth: {
       user: config.email_user,
       pass: config.email_pass,
@@ -15,8 +19,7 @@ export const sendEmail = async (to: string, html: string) => {
   await transporter.sendMail({
     from: '"Tutorliy Support" <noreply@tutorliy.com>',
     to,
-    subject: 'Reset your password within 10 mins!',
-    text: '',
+    subject: subject,
     html,
   });
 };
