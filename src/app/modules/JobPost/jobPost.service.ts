@@ -102,6 +102,7 @@ const getTutorJobFeedFromDB = async (query: Record<string, any>) => {
   }
 
   const shouldApplyRadius =
+    !searchTerm &&
     (query.tutoringType === 'offline' || !query.tutoringType) &&
     query.latitude &&
     query.longitude;
