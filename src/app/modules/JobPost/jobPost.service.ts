@@ -163,6 +163,18 @@ const getSingleJobPostFromDB = async (
   userId?: string,
   role?: string,
 ) => {
+  // admin/super_admin হলে সব data দেখাবে
+  if (role === 'admin' || role === 'super_admin') {
+    const job = await JobPost.findById(id).lean();
+    if (!job) {
+      throw new AppError(httpStatus.NOT_FOUND, 'Job post not found', '');
+    }
+    const applications = await TutorApplication.find({ jobPost: id })
+      .populate('tutor', 'name email phone image location gender')
+      .lean();
+    return { ...job, applications };
+  }
+
   // ১. শুরুতে ফোন ও ডিটেইল অ্যাড্রেস বাদে ডেটা নেওয়া
   const job = await JobPost.findById(id)
     .select('-guardianPhone -location.detailedAddress')
