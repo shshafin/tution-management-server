@@ -1,74 +1,52 @@
-# authentication-authorization
+# Tutorliy tuition management backend
 
-## livelink:()
+TypeScript/Express API for Tutorliy — authentication, tutor applications, job posts, payments-related endpoints, and location-aware matching workflows backed by MongoDB.
 
-# authentication-authorization - Project Initialization and Setup
+## What I worked on
 
-## Description
+Backend implementation for Tutorliy product flows in this repository (auth, tutor/job workflows, geospatial location indexes, and related API modules). This is not a claim of sole product ownership or unverified business outcomes.
 
-This project is a TypeScript-based backend application using Express, MongoDB with Mongoose, and other essential libraries for authentication and security.
+Public proof boundary: [Tutorliy case study](https://shafinsadnan.com/case-studies/tutorliy-smart-tuition-matching)
 
-## Prerequisites
+## Core functionality
 
-Make sure you have the following installed on your machine:
+- Auth and role-aware access helpers
+- Tutor application and user modules
+- Job post workflows with location/coordinates support
+- MongoDB `2dsphere` indexes for location queries
+- OTP, packages, payments, admin stats, and support-ticket modules present in `src/app/modules`
 
-- [Node.js](https://nodejs.org/) (v14 or higher)
-- [npm](https://www.npmjs.com/) (v6 or higher)
-- [MongoDB](https://www.mongodb.com/) (Make sure it's running)
+## Tech
 
-## Installation
+- Node.js
+- TypeScript
+- Express
+- MongoDB / Mongoose
+- JWT auth helpers
+- Nodemailer / SMTP configuration via environment variables
 
-1. **Clone the repository:**
-   ```bash
-   git clone <repository-url>
-   ```
-2. **Change into the project directory:**
-   ```bash
-   cd authentication-authorization
-   ```
-3. **Install dependencies:**
-   ```bash
-   npm install
-   ```
+## Architecture / implementation notes
 
-## Configuration
+- Modular routes under `src/app/modules`
+- Central routing in `src/app/routes`
+- Config loaded from environment variables (see `.env.example`)
 
-1. Create a `.env` file in the project root and set the following environment variables:
-   ```env
-   PORT=5000
-   MONGODB_URI=<your-mongodb-uri>
-   JWT_SECRET=<your-secret-key>
-   ```
-   Replace `<your-mongodb-uri>` with your actual MongoDB connection URI and `<your-secret-key>` with a secure secret key for JWT.
-
-## Scripts
-
-- `npm run build`: Build the TypeScript code.
-- `npm start`: Start the server (after building).
-- `npm run start:dev`: Start the server in development mode with automatic restarts on code changes.
-- `npm run lint`: Run ESLint to lint TypeScript files.
-- `npm run lint:fix`: Run ESLint and automatically fix fixable issues.
-- `npm run prettier`: Run Prettier to format code.
-- `npm run prettier:fix`: Run Prettier and automatically fix formatting issues.
-- `npm test`: Run tests (not implemented in this template).
-
-## Usage
-
-1. **Build the project:**
-   ```bash
-   npm run build
-   ```
-2. **Start the server:**
-   ```bash
-   npm start
-   ```
-3. **Access the API at** `http://localhost:5000` (or the port you specified in the `.env` file).
-
-## Development
-
-For development with automatic restarts on code changes, use:
+## Running locally
 
 ```bash
+npm install
+cp .env.example .env
+# fill placeholders in .env — never commit real secrets
 npm run start:dev
-
 ```
+
+Other scripts:
+
+```bash
+npm run build
+npm start
+```
+
+## Related proof
+
+- Case study: https://shafinsadnan.com/case-studies/tutorliy-smart-tuition-matching
