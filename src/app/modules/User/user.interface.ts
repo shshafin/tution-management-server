@@ -40,6 +40,12 @@ export interface IUser extends Document {
     mapAddress: string;
     type: 'Point';
     coordinates: [number, number];
+    districtId?: string;
+    districtName?: string;
+    districtNameBn?: string;
+    upazilaId?: string;
+    upazilaName?: string;
+    upazilaNameBn?: string;
   };
   gender: 'male' | 'female';
   tutorType: ('online' | 'offline')[];

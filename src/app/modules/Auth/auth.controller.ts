@@ -9,10 +9,19 @@ const loginUser = catchAsync(async (req: Request, res: Response) => {
   const result = await AuthService.loginUser(req.body);
   const { refreshToken, accessToken, user } = result;
 
-  // কুকিতে রিফ্রেশ টোকেন সেট করা
+  // Cross-subdomain (tutorliy.com ↔ api.tutorliy.com) credentialed cookies on HTTPS.
+  // NODE_ENV may be unset in PM2 — never omit Secure on production HTTPS API.
+  const isProdHttps =
+    config.node_env === 'production' ||
+    req.secure ||
+    req.headers['x-forwarded-proto'] === 'https';
+
   res.cookie('refreshToken', refreshToken, {
-    secure: config.node_env === 'production',
     httpOnly: true,
+    secure: isProdHttps,
+    sameSite: isProdHttps ? 'none' : 'lax',
+    path: '/',
+    maxAge: 30 * 24 * 60 * 60 * 1000,
   });
 
   sendResponse(res, {

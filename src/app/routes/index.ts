@@ -9,6 +9,7 @@ import { PaymentRoutes } from '../modules/Payment/payment.route';
 import { PackageRoutes } from '../modules/Package/package.route';
 import { AdminStatsRoutes } from '../modules/AdminStats/AdminStats.route';
 import { SupportTicketRoutes } from '../modules/supportTicket/supportTicket.route';
+import { GeoRoutes } from '../modules/Geo/geo.route';
 
 const router = Router();
 
@@ -52,6 +53,10 @@ const moduleRoutes = [
   {
     path: '/support-tickets',
     route: SupportTicketRoutes,
+  },
+  {
+    path: '/geo',
+    route: GeoRoutes,
   },
 ];
 

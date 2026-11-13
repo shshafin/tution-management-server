@@ -7,6 +7,9 @@ import router from './app/routes';
 
 const app: Application = express();
 
+// Behind nginx TLS termination — required for correct Secure cookies + rate-limit client IP
+app.set('trust proxy', 1);
+
 // ১. Parsers
 app.use(express.json());
 app.use(cookieParser());

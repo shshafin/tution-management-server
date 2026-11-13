@@ -102,12 +102,18 @@ export interface IJobPost {
   tutoringType?: 'offline' | 'online' | 'both';
   guardianPhone: string;
   guardianName: string;
-  location: {
+  location?: {
     shortArea: string;
     mapAddress: string;
-    detailedAddress: string;
+    detailedAddress?: string;
     type: 'Point';
     coordinates: [number, number];
+    districtId?: string;
+    districtName?: string;
+    districtNameBn?: string;
+    upazilaId?: string;
+    upazilaName?: string;
+    upazilaNameBn?: string;
   };
   studentGender: 'male' | 'female';
   tutorGenderPreference: 'male' | 'female' | 'any';

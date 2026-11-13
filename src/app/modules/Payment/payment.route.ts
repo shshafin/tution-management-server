@@ -14,7 +14,9 @@ router.post(
 );
 
 router.get('/success', PaymentController.handleSuccess);
+router.get('/cancel', PaymentController.handleCancel);
 router.post('/webhook', PaymentController.handleWebhook);
+router.get('/webhook', PaymentController.handleWebhook);
 
 router.get(
   '/my-history',

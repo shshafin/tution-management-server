@@ -4,6 +4,7 @@ import catchAsync from '../../shared/catchAsync';
 import sendResponse from '../../shared/sendResponse';
 import { PaymentService } from './payment.service';
 import config from '../../config';
+import { pickInvoiceId } from '../../utils/payment.utils';
 
 const initPayment = catchAsync(async (req: Request, res: Response) => {
   const tutorId = req.user.userId;
@@ -20,7 +21,10 @@ const initPayment = catchAsync(async (req: Request, res: Response) => {
 });
 
 const handleSuccess = catchAsync(async (req: Request, res: Response) => {
-  const { invoiceId } = req.query;
+  const invoiceId = pickInvoiceId({
+    ...req.query,
+    ...req.body,
+  } as Record<string, unknown>);
 
   try {
     await PaymentService.verifyAndConfirmPayment(invoiceId as string);
@@ -35,8 +39,14 @@ const handleSuccess = catchAsync(async (req: Request, res: Response) => {
   }
 });
 
+const handleCancel = catchAsync(async (req: Request, res: Response) => {
+  const failUrl =
+    config.frontend_payment_fail_url ||
+    `${config.frontend_url}/tutor/dashboard/packages`;
+  res.redirect(failUrl as string);
+});
+
 const getMyPaymentHistory = catchAsync(async (req: Request, res: Response) => {
-  // userId এবং req.query দুইটাই পাঠাচ্ছি
   const result = await PaymentService.getMyPaymentHistoryFromDB(
     req.user.userId,
     req.query,
@@ -46,7 +56,7 @@ const getMyPaymentHistory = catchAsync(async (req: Request, res: Response) => {
     statusCode: httpStatus.OK,
     success: true,
     message: 'Payment history retrieved successfully',
-    meta: result.meta, // 🟢 মেটা ডাটা (totalPage, limit ইত্যাদি) পাঠাতে হবে
+    meta: result.meta,
     data: result.result,
   });
 });
@@ -64,10 +74,19 @@ const getAllPayments = catchAsync(async (req: Request, res: Response) => {
 });
 
 const handleWebhook = catchAsync(async (req: Request, res: Response) => {
-  const payload = req.body;
+  const payload = {
+    ...(req.query || {}),
+    ...(req.body || {}),
+  } as Record<string, unknown>;
 
-  if (payload.status === 'COMPLETED') {
-    await PaymentService.verifyAndConfirmPayment(payload.invoiceId);
+  const invoiceId = pickInvoiceId(payload);
+
+  if (invoiceId) {
+    try {
+      await PaymentService.verifyAndConfirmPayment(invoiceId);
+    } catch {
+      // Pending/failed payments should still ACK so Zinipay does not retry forever.
+    }
   }
 
   res.status(200).send('OK');
@@ -90,6 +109,7 @@ const verifyPaymentManually = catchAsync(
 export const PaymentController = {
   initPayment,
   handleSuccess,
+  handleCancel,
   getMyPaymentHistory,
   getAllPayments,
   handleWebhook,

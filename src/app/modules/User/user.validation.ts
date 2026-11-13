@@ -50,6 +50,12 @@ const createTutorSchema = z.object({
       coordinates: z
         .array(z.number())
         .length(2, 'Coordinates must be [longitude, latitude]'),
+      districtId: z.string().optional(),
+      districtName: z.string().optional(),
+      districtNameBn: z.string().optional(),
+      upazilaId: z.string().optional(),
+      upazilaName: z.string().optional(),
+      upazilaNameBn: z.string().optional(),
     }),
     gender: z.enum(['male', 'female']),
     tutorType: z.array(z.enum(['online', 'offline'])),

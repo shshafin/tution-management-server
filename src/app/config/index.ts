@@ -38,6 +38,10 @@ export default {
   // URLs
   frontend_url: process.env.FRONTEND_URL,
 
+  // Local Bangladesh OSM geo index (SQLite FTS5). No runtime third-party geocoding.
+  // Absolute path or path relative to process.cwd() (server project root).
+  geo_db_path: process.env.GEO_DB_PATH,
+
   zinipay: {
     api_key: process.env.ZINIPAY_API_KEY,
     create_url: process.env.ZINIPAY_CREATE_URL,
